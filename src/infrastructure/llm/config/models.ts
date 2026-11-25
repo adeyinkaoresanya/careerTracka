@@ -64,5 +64,5 @@ export const models: Record<string, ModelConfig> = {
   },
 };
 
-export const DEFAULT_LLM_MODEL = 'openai-gpt-4o-mini';
-// export const DEFAULT_LLM_MODEL = 'ollama-llama';
+//export const DEFAULT_LLM_MODEL = 'openai-gpt-4o-mini';
+export const DEFAULT_LLM_MODEL = 'ollama-llama';

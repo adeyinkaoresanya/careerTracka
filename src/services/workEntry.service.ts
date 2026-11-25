@@ -11,10 +11,8 @@ import {
 
 
 export async function createEntry(data: {
-  jobRole: string;
+  professionalRoleId: string;
   jobContent: string;
-  experienceLevel: string;
-  industry: string;
   tools?: string[];
   weekStart: Date;
   weekEnd: Date;
@@ -24,10 +22,8 @@ export async function createEntry(data: {
 
   const entry = await workEntryRepository.create({
     userId: data.userId,
-    jobRole: data.jobRole,
+    professionalRoleId: data.professionalRoleId,
     jobContent: data.jobContent,
-    experienceLevel: data.experienceLevel,
-    industry: data.industry,
     tools: data.tools || [],
     weekStart: data.weekStart,
     weekEnd: data.weekEnd,
@@ -83,7 +79,6 @@ export async function deleteEntry(
   appEvents.emit(WORKENTRY_EVENTS.DELETED, {
     deletedBy: userId,
     entryId: deletedEntry.id,
-    jobRole: deletedEntry.jobRole,
   });
 
   // return deletedEntry;

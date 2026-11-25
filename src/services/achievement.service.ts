@@ -18,7 +18,7 @@ export const achievementService = {
   );
 
   for (const achievement of result.items) {
-    const role = achievement.workEntry.jobRole;
+    const role = achievement.workEntry.professionalRole.jobTitle;
     groups.get(role)?.push(achievement);
   }
 

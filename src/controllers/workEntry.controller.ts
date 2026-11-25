@@ -41,7 +41,7 @@ export async function listEntries(req: Request, res: Response, next: NextFunctio
       limit?: number;
       status?: string;
       search?: string;
-      sortBy?: 'createdAt' | 'jobRole';
+      sortBy?: 'createdAt' | 'updatedAt';
       sortOrder?: 'asc' | 'desc';
     };
 
@@ -50,7 +50,7 @@ export async function listEntries(req: Request, res: Response, next: NextFunctio
       limit: number;
       status?: string;
       search?: string;
-      sortBy?: 'createdAt' | 'jobRole';
+      sortBy?: 'createdAt' | 'updatedAt';
       sortOrder?: 'asc' | 'desc';
     } = {
       page: query.page ?? 1,

@@ -28,7 +28,7 @@ export const analysisService = {
 
     try {
       const analysis = await aiService.analyzeWorkEntry({
-        jobRole: entry.jobRole,
+        jobRole: entry.professionalRole.jobTitle,
         jobContent: entry.jobContent,
         tools: entry.tools,
       });

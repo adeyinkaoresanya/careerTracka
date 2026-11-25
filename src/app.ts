@@ -1,14 +1,15 @@
-  import express from 'express';
+import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 
 import { config } from './config/env';
 import { requestLogger } from './middleware/requestLogger';
 
-import {healthRoutes, authRoutes, workEntryRoutes, analysisRoutes, achievementRoutes} from './routes/index';
+import {healthRoutes, authRoutes, workEntryRoutes, analysisRoutes, achievementRoutes, professionalRoleRoutes} from './routes/index';
 import './events/auth.events';
 import './events/analysis.events';
 import './events/workEntry.events';
+import './events/professionalRole.events';
 
 
 import { errorHandler } from './middleware/errorHandler';
@@ -104,6 +105,7 @@ app.use('/api/v1/auth', authRoutes); //add authLimiter here
 app.use('/api/v1/work', workEntryRoutes);
 app.use('/api/v1/work', analysisRoutes);
 app.use('/api/v1/achievements', achievementRoutes);
+app.use('/api/v1/roles', professionalRoleRoutes);
 
  
 // 404 handler for unknown routes

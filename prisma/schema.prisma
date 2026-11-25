@@ -29,11 +29,12 @@ datasource db {
     createdAt    DateTime  @default(now())
     updatedAt    DateTime  @updatedAt
 
-    refreshTokens RefreshToken[]
-    roles         UserRole[]
-    workEntries  WorkEntry[]
-    achievements Achievement[]
-    usageLogs    UsageLog[]
+    refreshTokens     RefreshToken[]
+    roles             UserRole[]
+    professionalRoles ProfessionalRole[]
+    workEntries       WorkEntry[]
+    achievements      Achievement[]
+    usageLogs         UsageLog[]
     
     @@index([email])
   }
@@ -118,21 +119,44 @@ model UsageLog {
   @@index([createdAt])
 }
 
+model ProfessionalRole {
+  id              String   @id @default(cuid())
+  userId          String
+  jobTitle        String
+  professionalLevel String?
+  industry        String?
+  employmentType  String?
+  organisation    String?
+  description     String?  @db.Text
+  responsibilities String[] @default([])
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  deletedAt       DateTime?
+
+  workEntries     WorkEntry[]
+
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+
+
 model WorkEntry {
-  id          String   @id @default(cuid())
-  userId      String
-  jobRole    String
-  jobContent  String   @db.Text
-  experienceLevel String
-  industry    String
-  tools       String[] @default([]) @db.VarChar(255) // Array of tools used
-  weekStart   DateTime @db.Date
-  weekEnd     DateTime @db.Date
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  deletedAt   DateTime?
+  id                   String   @id @default(cuid())
+  userId               String
+  professionalRoleId   String
+  jobContent           String   @db.Text
+  tools                String[] @default([]) @db.VarChar(255) // Array of tools used
+  weekStart            DateTime @db.Date
+  weekEnd              DateTime @db.Date
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  deletedAt            DateTime?
 
   user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  professionalRole   ProfessionalRole   @relation(fields: [professionalRoleId], references: [id], onDelete: Cascade)
   analysisSessions   AnalysisSession[]
   achievements       Achievement[]
 

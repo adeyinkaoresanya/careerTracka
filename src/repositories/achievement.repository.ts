@@ -77,28 +77,34 @@ async listGroupedForUser(userId: string, options: ListAchievementsOptions) {
   // Get the paginated job roles
   const [roleRows, countRows] = await Promise.all([
     prisma.$queryRaw<{ jobRole: string }[]>(Prisma.sql`
-      SELECT w."jobRole" AS "jobRole"
+      SELECT pr."jobTitle" AS "jobRole"
       FROM "WorkEntry" w
+      INNER JOIN "ProfessionalRole" pr
+        ON pr."id" = w."professionalRoleId"
       INNER JOIN "Achievement" a
         ON a."workEntryId" = w."id"
       WHERE a."userId" = ${userId}
         AND a."deletedAt" IS NULL
         AND w."deletedAt" IS NULL
+        AND pr."deletedAt" IS NULL
         ${statusFilter}
-      GROUP BY w."jobRole"
-      ORDER BY w."jobRole" ASC
+      GROUP BY pr."jobTitle"
+      ORDER BY pr."jobTitle" ASC
       LIMIT ${limit}
       OFFSET ${offset}
     `),
 
     prisma.$queryRaw<{ total: bigint }[]>(Prisma.sql`
-      SELECT COUNT(DISTINCT w."jobRole") AS total
+      SELECT COUNT(DISTINCT pr."jobTitle") AS total
       FROM "WorkEntry" w
+      INNER JOIN "ProfessionalRole" pr
+        ON pr."id" = w."professionalRoleId"
       INNER JOIN "Achievement" a
         ON a."workEntryId" = w."id"
       WHERE a."userId" = ${userId}
         AND a."deletedAt" IS NULL
         AND w."deletedAt" IS NULL
+        AND pr."deletedAt" IS NULL
         ${statusFilter}
     `),
   ]);
@@ -120,7 +126,12 @@ async listGroupedForUser(userId: string, options: ListAchievementsOptions) {
         is: {
           userId,
           deletedAt: null,
-          jobRole: { in: jobRoles },
+          professionalRole: {
+            is: {
+              deletedAt: null,
+              jobTitle: { in: jobRoles },
+            },
+          },
         },
       },
     },
@@ -131,7 +142,12 @@ async listGroupedForUser(userId: string, options: ListAchievementsOptions) {
       workEntry: {
         select: {
           id: true,
-          jobRole: true,
+          professionalRole: {
+            select: {
+              id: true,
+              jobTitle: true,
+            },
+          },
         },
       },
       analysisSession: {
@@ -166,7 +182,12 @@ async listGroupedForUser(userId: string, options: ListAchievementsOptions) {
         workEntry: {
           select: {
             id: true,
-            jobRole: true,
+            professionalRole: {
+              select: {
+                id: true,
+                jobTitle: true,
+              },
+            },
           },
         },
         analysisSession: {
@@ -198,7 +219,12 @@ async listGroupedForUser(userId: string, options: ListAchievementsOptions) {
         workEntry: {
           select: {
             id: true,
-            jobRole: true,
+            professionalRole: {
+              select: {
+                id: true,
+                jobTitle: true,
+              },
+            },
           },
         },
         analysisSession: {

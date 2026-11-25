@@ -5,17 +5,15 @@ export interface ListWorkEntriesOptions {
 	page: number;
 	limit: number;
 	search?: string;
-	sortBy?: 'createdAt' | 'jobRole';
+	sortBy?: 'createdAt' | 'updatedAt';
 	sortOrder?: 'asc' | 'desc';
 }
 
 export const workEntryRepository = {
 	async create(data: {
   userId: string;
-  jobRole: string;
+  professionalRoleId: string;
   jobContent: string;
-  experienceLevel: string;
-  industry: string;
   tools: string[];
   weekStart: Date;
   weekEnd: Date;
@@ -23,10 +21,8 @@ export const workEntryRepository = {
   return prisma.workEntry.create({
     data: {
       userId: data.userId,
-      jobRole: data.jobRole,
+      professionalRoleId: data.professionalRoleId,
       jobContent: data.jobContent,
-      experienceLevel: data.experienceLevel,
-      industry: data.industry,
       tools: data.tools,
       weekStart: data.weekStart,
       weekEnd: data.weekEnd,
@@ -61,8 +57,10 @@ export const workEntryRepository = {
 		
 
 		if (search) {
-			where.jobRole = { contains: search, mode: 'insensitive' };
-			where.jobContent = { contains: search, mode: 'insensitive' };
+			where.OR = [
+				{ jobContent: { contains: search, mode: 'insensitive' } },
+				{ professionalRole: { is: { jobTitle: { contains: search, mode: 'insensitive' } } } },
+			];
 		}
 
 		const [entries, total] = await Promise.all([
@@ -71,17 +69,10 @@ export const workEntryRepository = {
 				orderBy: { [sortBy]: sortOrder },
 				skip: (page - 1) * limit,
 				take: limit,
-				select: {
-					id: true,
-					jobRole: true,
-					jobContent: true,
-					experienceLevel: true,
-					industry: true,
-					tools: true,
-					weekStart: true,
-					weekEnd: true,
-					createdAt: true,
-					updatedAt: true,
+				include: {
+					professionalRole: {
+						select: { id: true, jobTitle: true, organisation: true, industry: true },
+					},
 				},
 			}),
 			prisma.workEntry.count({ where }),

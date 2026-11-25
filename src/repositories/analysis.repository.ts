@@ -10,6 +10,11 @@ export const analysisRepository = {
         userId,
         deletedAt: null,
       },
+      include: {
+        professionalRole: {
+          select: { id: true, jobTitle: true },
+        },
+      },
     });
   },
 
