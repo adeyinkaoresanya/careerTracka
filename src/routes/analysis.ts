@@ -50,8 +50,21 @@ router.get(
  *         schema:
  *           type: string
  *     responses:
- *       201:
+ *       200:
  *         description: Entry analysed successfully
+ *         content:
+ *           application/json:
+ *             allOf:
+ *               - $ref: '#/components/schemas/ApiSuccess'
+ *               - type: object
+ *                 properties:
+ *                   meta:
+ *                     type: object
+ *                     properties:
+ *                       processing:
+ *                         $ref: '#/components/schemas/ProcessingState'
+ *                       statusUrl:
+ *                         type: string
  *       404:
  *         description: Work entry not found
  *       401:

@@ -98,31 +98,34 @@ router.post('/register', validate(registerSchema), authController.register);
  *         content:
  *           application/json:
  *             schema:
- *               type: object
- *               properties:
- *                 accessToken:
- *                   type: string
- *                   example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
- *                 refreshToken:
- *                   type: string
- *                   example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
- *                 user:
- *                   type: object
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
  *                   properties:
- *                     id:
- *                       type: string
- *                       example: clx123abc456
- *                     email:
- *                       type: string
- *                       example: user@example.com
- *                     tier:
- *                       type: string
- *                       nullable: true
- *                       example: free
+ *                     data:
+ *                       type: object
+ *                       required: [accessToken, refreshToken]
+ *                       properties:
+ *                         accessToken: { type: string }
+ *                         refreshToken: { type: string }
+ *                         user:
+ *                           type: object
+ *                           properties:
+ *                             id: { type: string }
+ *                             email: { type: string, format: email }
+ *                             tier: { type: string, nullable: true }
  *       400:
  *         description: Validation error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
  *       401:
  *         description: Invalid credentials
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
  */
 router.post('/login', validate(loginSchema), authController.login);
 
@@ -149,18 +152,28 @@ router.post('/login', validate(loginSchema), authController.login);
  *         content:
  *           application/json:
  *             schema:
- *               type: object
- *               properties:
- *                 accessToken:
- *                   type: string
- *                   example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
- *                 refreshToken:
- *                   type: string
- *                   example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       required: [accessToken, refreshToken]
+ *                       properties:
+ *                         accessToken: { type: string }
+ *                         refreshToken: { type: string }
  *       400:
  *         description: Validation error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
  *       401:
  *         description: Invalid or expired refresh token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
  */
 router.post('/refresh', authController.refresh);
 
@@ -187,11 +200,15 @@ router.post('/refresh', authController.refresh);
  *         content:
  *           application/json:
  *             schema:
- *               type: object
- *               properties:
- *                 message:
- *                   type: string
- *                   example: Logged out
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       required: [loggedOut]
+ *                       properties:
+ *                         loggedOut: { type: boolean, example: true }
  *       400:
  *         description: Validation error
  *       401:
@@ -201,4 +218,3 @@ router.post('/logout', authController.logout);
 
 export default router;
 
- 

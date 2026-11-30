@@ -48,6 +48,18 @@ router.use(authenticate);
  *     responses:
  *       200:
  *         description: Achievement list returned
+ *         content:
+ *           application/json:
+ *             allOf:
+ *               - $ref: '#/components/schemas/ApiSuccess'
+ *               - type: object
+ *                 properties:
+ *                   data:
+ *                     type: array
+ *                     items:
+ *                       type: object
+ *                   meta:
+ *                     $ref: '#/components/schemas/ApiPaginationMeta'
  *       401:
  *         description: Authentication required
  */

@@ -5,6 +5,7 @@ import { requirePermission } from '../middleware/authorize';
 import { prisma } from '../lib/prisma';
 import { appEvents } from '../lib/events';
 import { NotFoundError } from '../lib/errors';
+import { successResponse } from '../lib/apiResponse';
 
 const router = Router();
 router.use(authenticate);
@@ -19,17 +20,18 @@ router.get('/roles', async (req, res) => {
     },
   });
 
-  res.json({
-    success: true,
-    data: roles.map(role => ({
-      id: role.id,
-      name: role.name,
-      description: role.description,
-      isDefault: role.isDefault,
-      userCount: role._count.users,
-      permissions: role.permissions.map(rp => rp.permission.name),
-    })),
-  });
+  res.json(
+    successResponse(
+      roles.map(role => ({
+        id: role.id,
+        name: role.name,
+        description: role.description,
+        isDefault: role.isDefault,
+        userCount: role._count.users,
+        permissions: role.permissions.map(rp => rp.permission.name),
+      })),
+    ),
+  );
 });
 
 // Assign a role to a user
@@ -61,10 +63,9 @@ router.post('/users/:userId/roles', async (req, res, next) => {
       assignedBy: req.user!.id,
     });
 
-    res.json({
-      success: true,
-      data: { message: `Role '${roleName}' assigned to user` },
-    });
+    res.json(
+      successResponse({ message: `Role '${roleName}' assigned to user` }),
+    );
   } catch (error) { next(error); }
 });
 
@@ -89,10 +90,7 @@ router.delete('/users/:userId/roles/:roleName',
         revokedBy: req.user!.id,
       });
 
-      res.json({
-        success: true,
-        data: { message: `Role '${roleName}' revoked` },
-      });
+      res.json(successResponse({ message: `Role '${roleName}' revoked` }));
     } catch (error) { next(error); }
   }
 );

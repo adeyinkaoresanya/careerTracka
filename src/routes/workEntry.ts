@@ -45,6 +45,19 @@ router.use(authenticate);
  *     responses:
  *       202:
  *         description: Work entry accepted and queued for AI analysis
+ *         content:
+ *           application/json:
+ *             allOf:
+ *               - $ref: '#/components/schemas/ApiSuccess'
+ *               - type: object
+ *                 properties:
+ *                   meta:
+ *                     type: object
+ *                     properties:
+ *                       processing:
+ *                         $ref: '#/components/schemas/ProcessingState'
+ *                       statusUrl:
+ *                         type: string
  *       400:
  *         description: Validation error
  *       401:
@@ -92,6 +105,18 @@ router.post('/entries', requirePermission('entries:create'), validate(createEntr
  *     responses:
  *       200:
  *         description: Work entries returned
+ *         content:
+ *           application/json:
+ *             allOf:
+ *               - $ref: '#/components/schemas/ApiSuccess'
+ *               - type: object
+ *                 properties:
+ *                   data:
+ *                     type: array
+ *                     items:
+ *                       type: object
+ *                   meta:
+ *                     $ref: '#/components/schemas/ApiPaginationMeta'
  *       401:
  *         description: Authentication required
  */

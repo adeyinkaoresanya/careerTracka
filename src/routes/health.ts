@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { prisma } from '../lib/prisma';
 import { config } from '../config/env';
 import { cacheRedis } from '../lib/cache';
+import { successResponse, errorResponse } from '../lib/apiResponse';
 
 const router = Router();
 
@@ -17,28 +18,25 @@ const router = Router();
  *         content:
  *           application/json:
  *             schema:
- *               type: object
- *               properties:
- *                 status:
- *                   type: string
- *                   example: ok
- *                 timestamp:
- *                   type: string
- *                   format: date-time
- *                 uptime:
- *                   type: number
- *                   example: 123.456
- *                 environment:
- *                   type: string
- *                   example: development
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         status: { type: string, example: ok }
+ *                         timestamp: { type: string, format: date-time }
+ *                         uptime: { type: number }
+ *                         environment: { type: string }
  */
 router.get('/health/live', (req, res) => {
-  res.json({
+  res.json(successResponse({
     status: 'ok',
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
     environment: config.NODE_ENV,
-  });
+  }));
 });
 
 /**
@@ -53,17 +51,25 @@ router.get('/health/live', (req, res) => {
  *         content:
  *           application/json:
  *             schema:
- *               type: object
- *               properties:
- *                 status:
- *                   type: string
- *                   example: ok
- *                 checks:
- *                   type: object
- *                   additionalProperties:
- *                     type: object
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         status: { type: string, example: ok }
+ *                         timestamp: { type: string, format: date-time }
+ *                         checks:
+ *                           type: object
+ *                           additionalProperties:
+ *                             type: object
  *       503:
  *         description: One or more dependencies are unhealthy
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
  */
 router.get('/health/ready', async (req, res) => {
   const checks: Record<string, any> = {};
@@ -72,32 +78,34 @@ router.get('/health/ready', async (req, res) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
     checks.database = { status: 'ok' };
-  } catch (error) {
-    checks.database = {
-      status: 'error',
-      message: (error as Error).message,
-    };
+  } catch {
+    checks.database = { status: 'error' };
   }
 
   // Check Redis
   try {
     await cacheRedis.ping();
     checks.redis = { status: 'ok' };
-  } catch (error) {
-    checks.redis = {
-      status: 'error',
-      message: (error as Error).message,
-    };
+  } catch {
+    checks.redis = { status: 'error' };
   }
 
   const allHealthy = Object.values(checks)
     .every(c => c.status === 'ok');
 
-  res.status(allHealthy ? 200 : 503).json({
+  const readiness = {
     status: allHealthy ? 'ok' : 'degraded',
     timestamp: new Date().toISOString(),
     checks,
-  });
+  };
+
+  if (!allHealthy) {
+    return res.status(503).json(
+      errorResponse('SERVICE_UNAVAILABLE', 'One or more dependencies are unhealthy', readiness)
+    );
+  }
+
+  res.status(200).json(successResponse(readiness));
 });
 
 export default router;
