@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
+import { errorResponse } from '../lib/apiResponse';
 
 export function validate(schema: z.ZodType<any, any>) {
   return (req: Request, res: Response, next: NextFunction) => {
@@ -15,14 +16,9 @@ export function validate(schema: z.ZodType<any, any>) {
         message: err.message,
       }));
 
-      return res.status(400).json({
-        success: false,
-        error: {
-          code: 'VALIDATION_ERROR',
-          message: 'Request validation failed',
-          details: errors,
-        },
-      });
+      return res.status(400).json(
+        errorResponse('VALIDATION_ERROR', 'Request validation failed', errors)
+      );
     }
 
     // Replace req properties with validated (and transformed) data
