@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { verifyAccessToken } from '../lib/tokens';
+import { errorResponse } from '../lib/apiResponse';
 
 // Extend Express Request to include user
 declare global {
@@ -16,13 +17,13 @@ export function authenticate(
   const header = req.headers.authorization;
 
   if (!header || !header.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'No token provided' });
+    return res.status(401).json(errorResponse('UNAUTHORIZED', 'No token provided'));
   }
 
   const token = header.split(' ')[1];
 
   if (!token) {
-    return res.status(401).json({ error: 'No token provided' });
+    return res.status(401).json(errorResponse('UNAUTHORIZED', 'No token provided'));
   }
 
   try {
@@ -30,7 +31,7 @@ export function authenticate(
 
     // Make sure it's an access token, not a refresh token
     if (payload.type !== 'access') {
-      return res.status(401).json({ error: 'Invalid token type' });
+      return res.status(401).json(errorResponse('UNAUTHORIZED', 'Invalid token type'));
     }
 
     // Attach user context to the request
@@ -39,8 +40,8 @@ export function authenticate(
 
   } catch (error: any) {
     if (error.name === 'TokenExpiredError') {
-      return res.status(401).json({ error: 'Token expired' });
+      return res.status(401).json(errorResponse('TOKEN_EXPIRED', 'Token expired'));
     }
-    return res.status(401).json({ error: 'Invalid token' });
+    return res.status(401).json(errorResponse('UNAUTHORIZED', 'Invalid token'));
   }
 }

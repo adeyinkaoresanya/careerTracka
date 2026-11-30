@@ -1,10 +1,11 @@
 import type { NextFunction, Request, Response } from 'express';
 import { professionalRoleService } from '../services/professionalRole.service';
+import { successResponse } from '../lib/apiResponse';
 
 export async function createProfessionalRole(req: Request, res: Response, next: NextFunction) {
   try {
     const role = await professionalRoleService.createRole(req.user!.id, req.body);
-    res.status(201).json({ success: true, data: role });
+    res.status(201).json(successResponse(role));
   } catch (error) {
     next(error);
   }
@@ -30,7 +31,14 @@ export async function listProfessionalRoles(req: Request, res: Response, next: N
       ...(query.sortOrder !== undefined && { sortOrder: query.sortOrder }),
     });
 
-    res.json({ success: true, ...result });
+    res.json(successResponse(result.data, undefined, {
+      pagination: {
+        page: result.meta.page,
+        limit: result.meta.limit,
+        total: result.meta.total,
+        totalPages: result.meta.totalPages,
+      },
+    }));
   } catch (error) {
     next(error);
   }
@@ -40,7 +48,7 @@ export async function getProfessionalRole(req: Request, res: Response, next: Nex
   try {
     const params = (res.locals.validatedParams ?? req.params) as { id: string };
     const role = await professionalRoleService.getRoleForUser(params.id, req.user!.id);
-    res.json({ success: true, data: role });
+    res.json(successResponse(role));
   } catch (error) {
     next(error);
   }
@@ -50,7 +58,7 @@ export async function updateProfessionalRole(req: Request, res: Response, next: 
   try {
     const params = (res.locals.validatedParams ?? req.params) as { id: string };
     const role = await professionalRoleService.updateRole(params.id, req.user!.id, req.body);
-    res.json({ success: true, data: role });
+    res.json(successResponse(role, 'Professional role updated successfully'));
   } catch (error) {
     next(error);
   }
@@ -60,7 +68,7 @@ export async function updateProfessionalRoleStatus(req: Request, res: Response, 
   try {
     const params = (res.locals.validatedParams ?? req.params) as { id: string };
     const role = await professionalRoleService.updateRoleStatus(params.id, req.user!.id, req.body.isActive);
-    res.json({ success: true, data: { id: role.id, isActive: role.isActive } });
+    res.json(successResponse({ id: role.id, isActive: role.isActive }, 'Professional role status updated successfully'));
   } catch (error) {
     next(error);
   }
@@ -70,7 +78,7 @@ export async function deleteProfessionalRole(req: Request, res: Response, next: 
   try {
     const params = (res.locals.validatedParams ?? req.params) as { id: string };
     const result = await professionalRoleService.deleteRole(params.id, req.user!.id);
-    res.json({ success: true, data: result });
+    res.json(successResponse(result));
   } catch (error) {
     next(error);
   }

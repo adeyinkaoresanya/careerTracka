@@ -2,6 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { AppError } from '../lib/errors';
 import { logger } from '../lib/logger';
 import { scrubSensitiveData, scrubSensitiveString } from '../lib/scrub';
+import { errorResponse } from '../lib/apiResponse';
 
 export function errorHandler(
   err: Error,
@@ -30,42 +31,33 @@ export function errorHandler(
       `[${err.code}] ${scrubbedMessage}`
     );
 
-    return res.status(err.statusCode).json({
-      success: false,
-      error: {
-        code: err.code,
-        message: scrubbedMessage,
-        ...(scrubbedDetails ? { details: scrubbedDetails } : {}),
-      },
-    });
+    return res.status(err.statusCode).json(
+      errorResponse(err.code, scrubbedMessage, scrubbedDetails)
+    );
   }
 
- // Handle malformed JSON from Express body parser
-if (
-  err instanceof SyntaxError &&
-  'status' in err &&
-  err.status === 400 &&
-  'type' in err &&
-  err.type === 'entity.parse.failed'
-) {
-  logger.warn(
-    {
-      code: 'INVALID_JSON',
-      statusCode: 400,
-      method: req.method,
-      path: req.path,
-    },
-    'Malformed JSON request body'
-  );
+  // Handle malformed JSON from Express body parser
+  if (
+    err instanceof SyntaxError &&
+    'status' in err &&
+    err.status === 400 &&
+    'type' in err &&
+    err.type === 'entity.parse.failed'
+  ) {
+    logger.warn(
+      {
+        code: 'INVALID_JSON',
+        statusCode: 400,
+        method: req.method,
+        path: req.path,
+      },
+      'Malformed JSON request body'
+    );
 
-  return res.status(400).json({
-    success: false,
-    error: {
-      code: 'INVALID_JSON',
-      message: 'Invalid JSON request body. Please check your JSON syntax.',
-    },
-  });
-}
+    return res.status(400).json(
+      errorResponse('INVALID_JSON', 'Invalid JSON request body. Please check your JSON syntax.')
+    );
+  }
 
   if (err instanceof Error) {
     logger.error(
@@ -89,11 +81,7 @@ if (
     );
   }
 
-  return res.status(500).json({
-    success: false,
-    error: {
-      code: 'INTERNAL_ERROR',
-      message: 'An unexpected error occurred',
-    },
-  });
+  return res.status(500).json(
+    errorResponse('INTERNAL_ERROR', 'An unexpected error occurred')
+  );
 }

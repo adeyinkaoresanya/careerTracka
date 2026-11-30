@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { achievementService } from '../services/achievement.service';
+import { successResponse } from '../lib/apiResponse';
 
 export async function listAchievements(
   req: Request,
@@ -23,7 +24,16 @@ export async function listAchievements(
       ...(query.sortOrder ? { sortOrder: query.sortOrder } : {}),
     });
 
-    res.json({ success: true, ...result });
+    res.json(
+      successResponse(result.data, undefined, {
+        pagination: {
+          page: result.meta.page,
+          limit: result.meta.limit,
+          total: result.meta.total,
+          totalPages: result.meta.totalPages,
+        },
+      })
+    );
   } catch (error) {
     next(error);
   }
@@ -41,7 +51,7 @@ export async function getAchievement(
       req.user!.id
     );
 
-    res.json({ success: true, data: achievement });
+    res.json(successResponse(achievement));
   } catch (error) {
     next(error);
   }
@@ -66,7 +76,7 @@ export async function updateAchievement(
       payload
     );
 
-    res.json({ success: true, data: achievement });
+    res.json(successResponse(achievement, 'Achievement updated successfully'));
   } catch (error) {
     next(error);
   }
@@ -84,7 +94,7 @@ export async function archiveAchievement(
       req.user!.id
     );
 
-    res.json({ success: true, data: achievement });
+    res.json(successResponse(achievement, 'Achievement archived successfully'));
   } catch (error) {
     next(error);
   }

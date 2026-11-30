@@ -19,6 +19,7 @@ import { sanitizeInput } from './middleware/sanitize';
 
 import swaggerUi from 'swagger-ui-express';
 import { swaggerSpec } from './config/swagger';
+import { errorResponse } from './lib/apiResponse';
 
 const app = express();
 
@@ -110,10 +111,9 @@ app.use('/api/v1/roles', professionalRoleRoutes);
  
 // 404 handler for unknown routes
 app.use((req, res) => {
-  res.status(404).json({
-    success: false,
-    error: { code: 'NOT_FOUND', message: `Route ${req.path} not found` },
-  });
+  res.status(404).json(
+    errorResponse('NOT_FOUND', `Route ${req.path} not found`)
+  );
 });
 
 app.use(errorHandler);

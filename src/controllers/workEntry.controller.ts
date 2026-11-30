@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { logger } from '../lib/logger';
 import * as workEntryService from '../services/workEntry.service';
+import { successResponse } from '../lib/apiResponse';
 
 
 export async function createEntry(req: Request, res: Response, next: NextFunction) {
@@ -17,7 +18,10 @@ export async function createEntry(req: Request, res: Response, next: NextFunctio
             correlationId: (req as any).correlationId,
         });
 
-        res.status(202).json({ success: true, data: result});
+        res.status(202).json(successResponse(result, 'Work entry created and queued for AI analysis', {
+          processing: { status: 'queued', entryId: result.entry.id, jobId: result.jobId },
+          statusUrl: `/api/v1/work/entries/${result.entry.id}/analyses`,
+        }));
     } catch (error) {
        next(error)
     }
@@ -28,7 +32,7 @@ export async function getEntry(req: Request, res: Response, next: NextFunction) 
   try {
     const params = (res.locals.validatedParams ?? req.params) as { id: string };
     const entry = await workEntryService.getEntryForUser(params.id, req.user!.id);
-    res.json({ success: true, data: entry});
+    res.json(successResponse(entry));
   } catch (error) {
     next(error);
   }
@@ -64,7 +68,18 @@ export async function listEntries(req: Request, res: Response, next: NextFunctio
 
     const result = await workEntryService.listEntries(req.user!.id, options);
 
-    res.json({ success: true, ...result });
+    res.json(successResponse(
+      result.data,
+      undefined,
+      {
+        pagination: {
+          page: result.meta.page,
+          limit: result.meta.limit,
+          total: result.meta.total,
+          totalPages: Math.ceil(result.meta.total / result.meta.limit),
+        },
+      }
+    ));
   } catch (error) {
     next(error);
   }
@@ -74,7 +89,7 @@ export async function deleteEntry(req: Request, res: Response, next: NextFunctio
   try {
     const params = (res.locals.validatedParams ?? req.params) as { id: string };
     const entry = await workEntryService.deleteEntry(params.id, req.user!.id);
-    res.json({ success: true, data: entry });
+    res.json(successResponse(entry, 'Work entry deleted successfully'));
   } catch (error) {
     next(error);
   }
