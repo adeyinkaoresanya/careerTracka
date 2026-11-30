@@ -1,16 +1,3 @@
-// export const OUTPUT_PROMPT = `Return this JSON structure:
-//       {
-//         "summary": "Brief summary of the work",
-//         "actions": [],
-//         "skills": [],
-//         "tools": [],
-//         "impact": "Evidence-based impact or Not specified",
-//         "cvStatement": "A polished CV-ready achievement"
-//       }
-//     `
-
-
-
 export const OUTPUT_PROMPT = `
 Analyse the work entry and return valid JSON. 
 
@@ -20,7 +7,7 @@ Analyse the work entry and return valid JSON.
   "skills": ["Demonstrated professional competencies"],
   "tools": ["Explicitly mentioned technologies and tools"],
   "impact": "Evidence-based outcome or Not specified",
-  "cvStatement": "One concise, achievement-focused CV statement"
+  "cvStatement": "One achievement-focused evidence-based CV statement" 
 }
 
 ### REQUIREMENTS
@@ -33,3 +20,6 @@ Analyse the work entry and return valid JSON.
 - Return JSON only. No Markdown or commentary.
 - Do not return objects inside the actions, skills, and tools arrays.
 `;
+
+
+// "cvStatement": "One concise, achievement-focused CV statement" trying to find out if this makes any change
