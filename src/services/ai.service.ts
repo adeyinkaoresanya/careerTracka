@@ -9,6 +9,8 @@ import { llmService } from '../infrastructure/llm/llm.service';
 
 interface AnalyzeWorkEntryInput {
   jobRole: string;
+  professionalLevel: string | null;
+  industry: string | null;
   jobContent: string;
   tools: string[];
 }
@@ -19,6 +21,8 @@ export const aiService = {
       ${OUTPUT_PROMPT}
 
       Job Role: ${input.jobRole}
+      Professional Level: ${input.professionalLevel ?? 'Not specified'}
+      Industry: ${input.industry ?? 'Not specified'}
 
       Work Description:
       ${input.jobContent}
@@ -55,7 +59,6 @@ export const aiService = {
 
     return {
       ...parsed,
-      statement: parsed.cvStatement,
       provider: response.provider,
       model: response.model,
       usage: response.usage,

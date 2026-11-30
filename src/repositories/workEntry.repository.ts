@@ -30,10 +30,11 @@ export const workEntryRepository = {
   });
 },
 
-	async findById(id: string) {
+	async findById(id: string, userId: string) {
   return prisma.workEntry.findFirst({
     where: {
       id,
+      userId,
       deletedAt: null,
     },
   });
@@ -84,13 +85,11 @@ export const workEntryRepository = {
 		};
 	},
 
-	async softDelete(id: string, deletedBy: string) {
-		return prisma.workEntry.update({
-			where: { id },
-			data: {
-				deletedAt: new Date(),
-				// deletedBy,
-			},
+	async softDelete(id: string, userId: string) {
+		await prisma.workEntry.updateMany({
+			where: { id, userId, deletedAt: null },
+			data: { deletedAt: new Date() },
 		});
+		return { id };
 	},
 };

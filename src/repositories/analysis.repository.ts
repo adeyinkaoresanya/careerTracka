@@ -12,7 +12,7 @@ export const analysisRepository = {
       },
       include: {
         professionalRole: {
-          select: { id: true, jobTitle: true },
+          select: { id: true, jobTitle: true , professionalLevel: true, industry: true },
         },
       },
     });
@@ -55,11 +55,32 @@ export const analysisRepository = {
 
   async completeSession(
     sessionId: string,
+    workEntryId: string,
+    userId: string,
     analysisResult: object,
     model: string
   ) {
-    return prisma.analysisSession.update({
-      where: { id: sessionId },
+    const owned = await prisma.analysisSession.findFirst({
+      where: {
+        id: sessionId,
+        workEntryId,
+        workEntry: { userId, deletedAt: null },
+        deletedAt: null,
+      },
+    });
+
+    if (!owned) return null;
+
+    return prisma.analysisSession.updateMany({
+      where: {
+    id: sessionId,
+    workEntryId,
+    workEntry: {
+      userId,
+      deletedAt: null,
+    },
+    deletedAt: null,
+  },
       data: {
         status: 'completed',
         analysisResult,
@@ -69,25 +90,37 @@ export const analysisRepository = {
     });
   },
 
-  async failSession(sessionId: string, error: string) {
-    return prisma.analysisSession.update({
-      where: { id: sessionId },
+  async failSession(
+    sessionId: string,
+    workEntryId: string,
+    userId: string,
+    error: string
+  ) {
+    const owned = await prisma.analysisSession.findFirst({
+      where: {
+        id: sessionId,
+        workEntryId,
+        workEntry: { userId, deletedAt: null },
+        deletedAt: null,
+      },
+    });
+
+    if (!owned) return null;
+
+    return prisma.analysisSession.updateMany({
+      where: {
+        id: sessionId,
+        workEntryId,
+        workEntry: {
+          userId,
+          deletedAt: null,
+        },
+        deletedAt: null,
+      },
       data: {
         status: 'failed',
         errorMessage: error,
       },
-    });
-  },
-
-  async createAchievement(data: {
-    userId: string;
-    workEntryId: string;
-    analysisSessionId: string;
-    statement: string;
-    skills: string[];
-  }) {
-    return prisma.achievement.create({
-      data,
     });
   },
 };

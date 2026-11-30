@@ -7,6 +7,7 @@ import {
   workEntryRepository,
   type ListWorkEntriesOptions,
 } from '../repositories/workEntry.repository';
+import { professionalRoleRepository } from '../repositories/professionalRole.repository';
 
 
 
@@ -19,6 +20,15 @@ export async function createEntry(data: {
   userId: string;
   correlationId?: string;
 }) {
+
+  const professionalRole = await professionalRoleRepository.findByIdForUser(
+    data.professionalRoleId,
+    data.userId
+  );
+
+  if (!professionalRole) {
+    throw new NotFoundError('Professional role not found');
+  }
 
   const entry = await workEntryRepository.create({
     userId: data.userId,
@@ -47,7 +57,7 @@ export async function createEntry(data: {
 }
 
 export async function getEntryForUser(entryId: string, userId: string) {
-  const entry = await workEntryRepository.findById(entryId);
+  const entry = await workEntryRepository.findById(entryId, userId);
  
   if (!entry || entry.userId !== userId) {
     throw new NotFoundError('Work entry not found');
@@ -69,7 +79,7 @@ export async function deleteEntry(
   entryId: string,
   userId: string
 ) {
-  const entry = await workEntryRepository.findById(entryId);
+  const entry = await workEntryRepository.findById(entryId, userId);
 
   if (!entry || entry.deletedAt || entry.userId !== userId) {
     throw new NotFoundError('Work entry not found');

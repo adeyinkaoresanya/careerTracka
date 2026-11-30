@@ -48,14 +48,14 @@ export const professionalRoleService = {
   async updateRoleStatus(id: string, userId: string, isActive: boolean) {
     const role = await professionalRoleRepository.findByIdForUser(id, userId);
     if (!role) throw new NotFoundError('Professional role not found');
-    return professionalRoleRepository.updateStatus(id, isActive);
+    return professionalRoleRepository.updateStatus(id, userId, isActive);
   },
 
   async deleteRole(id: string, userId: string) {
     const role = await professionalRoleRepository.findByIdForUser(id, userId);
     if (!role) throw new NotFoundError('Professional role not found');
 
-    await professionalRoleRepository.softDelete(id);
+    await professionalRoleRepository.softDelete(id, userId);
 
     appEvents.emit(PROFESSIONAL_ROLE_EVENTS.DELETED, {
       deletedBy: userId,

@@ -21,27 +21,23 @@ export interface ProfessionalRoleUpdate {
 }
 
 export const professionalRoleRepository = {
-  async create(userId: string, data: {
-    jobTitle: string;
-    professionalLevel?: string;
-    industry?: string;
-    employmentType?: string;
-    organisation?: string;
-    description?: string;
-    responsibilities?: string[];
-    isActive?: boolean;
-  }) {
+  async create(
+    userId: string,
+    data: {
+      jobTitle: string;
+      professionalLevel?: string | null;
+      industry?: string | null;
+      employmentType?: string | null;
+      organisation?: string | null;
+      description?: string | null;
+      responsibilities?: string[];
+      isActive?: boolean;
+    }
+  ) {
     return prisma.professionalRole.create({
       data: {
         userId,
-        jobTitle: data.jobTitle,
-        ...(data.professionalLevel !== undefined && { professionalLevel: data.professionalLevel }),
-        ...(data.industry !== undefined && { industry: data.industry }),
-        ...(data.employmentType !== undefined && { employmentType: data.employmentType }),
-        ...(data.organisation !== undefined && { organisation: data.organisation }),
-        ...(data.description !== undefined && { description: data.description }),
-        ...(data.responsibilities !== undefined && { responsibilities: data.responsibilities }),
-        ...(data.isActive !== undefined && { isActive: data.isActive }),
+        ...data,
       },
     });
   },
@@ -89,32 +85,39 @@ export const professionalRoleRepository = {
     };
   },
 
-  async updateById(id: string, userId: string, data: ProfessionalRoleUpdate) {
-    return prisma.professionalRole.update({
-      where: { id },
-      data: {
-        ...(data.jobTitle !== undefined && { jobTitle: data.jobTitle }),
-        ...(data.professionalLevel !== undefined && { professionalLevel: data.professionalLevel }),
-        ...(data.industry !== undefined && { industry: data.industry }),
-        ...(data.employmentType !== undefined && { employmentType: data.employmentType }),
-        ...(data.organisation !== undefined && { organisation: data.organisation }),
-        ...(data.description !== undefined && { description: data.description }),
-        ...(data.responsibilities !== undefined && { responsibilities: data.responsibilities }),
-      },
-    });
-  },
+  async updateById(
+  id: string,
+  userId: string,
+  data: ProfessionalRoleUpdate
+) {
+  return prisma.professionalRole.update({
+    where: { id, userId},
+    data,
+  });
+},
 
-  async updateStatus(id: string, isActive: boolean) {
-    return prisma.professionalRole.update({
-      where: { id },
-      data: { isActive },
-    });
-  },
+  async updateStatus(id: string, userId: string, isActive: boolean) {
+  return prisma.professionalRole.update({
+    where: {
+      id,
+      userId,
+    },
+    data: {
+      isActive,
+    },
+  });
+},
 
-  async softDelete(id: string) {
-    return prisma.professionalRole.update({
-      where: { id },
-      data: { deletedAt: new Date() },
-    });
-  },
+async softDelete(id: string, userId: string) {
+  return prisma.professionalRole.update({
+    where: {
+      id,
+      userId,
+    },
+    data: {
+      deletedAt: new Date(),
+    },
+  });
+},
+
 };

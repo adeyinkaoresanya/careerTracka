@@ -65,6 +65,18 @@ export const achievementRepository = {
   //   };
   // },
 
+  async createAchievement(data: {
+    userId: string;
+    workEntryId: string;
+    analysisSessionId: string;
+    statement: string;
+    skills: string[];
+  }) {
+    return prisma.achievement.create({
+      data,
+    });
+  },
+
 async listGroupedForUser(userId: string, options: ListAchievementsOptions) {
   const { page, limit, status } = options;
   const offset = (page - 1) * limit;
@@ -163,14 +175,6 @@ async listGroupedForUser(userId: string, options: ListAchievementsOptions) {
   return { jobRoles, items, total };
 },
 
-
-
-
-
-
-
-
-
   async findByIdForUser(id: string, userId: string) {
     return prisma.achievement.findFirst({
       where: {
@@ -209,6 +213,8 @@ async listGroupedForUser(userId: string, options: ListAchievementsOptions) {
     return prisma.achievement.update({
       where: {
         id,
+      userId,
+      deletedAt: null,
       },
       data: {
         ...(data.statement !== undefined && { statement: data.statement }),
@@ -239,13 +245,15 @@ async listGroupedForUser(userId: string, options: ListAchievementsOptions) {
   },
 
   async softDelete(id: string, userId: string) {
+    const existing = await prisma.achievement.findFirst({
+      where: { id, userId, deletedAt: null },
+    });
+
+    if (!existing) return null;
+
     return prisma.achievement.update({
-      where: {
-        id,
-      },
-      data: {
-        deletedAt: new Date(),
-      },
+      where: { id, userId },
+      data: { deletedAt: new Date() },
     });
   },
 };

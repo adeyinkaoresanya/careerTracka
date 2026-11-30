@@ -75,6 +75,10 @@ export const achievementService = {
 
     const achievement = await achievementRepository.softDelete(id, userId);
 
+    if (!achievement) {
+      throw new NotFoundError('Achievement not found');
+    }
+
     return {
       ...achievement,
       archived: true,
