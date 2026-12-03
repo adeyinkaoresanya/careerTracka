@@ -20,48 +20,92 @@ export async function listAnalyses(
   }
 }
 
+
 export async function analyseEntry(
+   req: Request,
+   res: Response,
+   next: NextFunction
+) {
+  try {
+    const params = (res.locals.validatedParams ?? req.params) as {
+      id: string;
+    };
+
+    const result = await analysisService.requestAnalysis(
+      params.id,
+      req.user!.id,
+      res.locals.correlationId
+    );
+
+    return res.status(202).json(
+      successResponse(
+        {
+          ...result,
+          statusUrl: `/api/v1/work/entries/${result.workEntryId}/analyses`,
+        },
+        'Analysis queued successfully'
+      )
+    );
+  } catch (error) {
+    next(error);
+  }
+}
+
+
+export async function getAnalysisStatus(
   req: Request,
   res: Response,
   next: NextFunction
 ) {
   try {
-     const params = (res.locals.validatedParams ?? req.params) as {
-      id: string;
-    };
-    const result = await analysisService.analyseEntry(
-      params.id,
-      req.user!.id
+
+    const params = (res.locals.validatedParams ?? req.params) as {
+  entryId: string;
+  sessionId: string;
+};
+
+const result = await analysisService.getAnalysisStatus(
+  params.entryId,
+  params.sessionId,
+  req.user!.id
+);
+
+    return res.status(200).json(
+      successResponse(result, 'Analysis status retrieved successfully')
     );
-
-    const analysisResult = (result.session.analysisResult ?? {}) as Record<string, unknown>;
-
-    const payload = {
-      workEntryId: result.session.workEntryId,
-      analysisSessionId: result.session.id,
-      status: result.session.status,
-      model: result.session.model,
-      createdAt: result.session.createdAt,
-      completedAt: result.session.completedAt,
-      analysis: {
-        ...analysisResult,
-        provider: analysisResult.provider ?? 'ollama',
-        usage: analysisResult.usage ?? null,
-      },
-      achievement: {
-        id: result.achievement.id,
-        statement: result.achievement.statement,
-        status: result.achievement.status,
-        skills: result.achievement.skills,
-        createdAt: result.achievement.createdAt,
-      },
-    };
-
-    res.status(200).json(successResponse(payload, 'Entry analysed successfully', {
-      processing: { status: result.session.status, analysisSessionId: result.session.id },
-      statusUrl: `/api/v1/work/entries/${result.session.workEntryId}/analyses`,
-    }));
   } catch (error) {
     next(error);
   }
 }
+
+
+
+
+
+
+
+
+
+// export async function analyseEntry(
+//   req: Request,
+//   res: Response,
+//   next: NextFunction
+// ) {
+//   try {
+//     const params = (res.locals.validatedParams ?? req.params) as {
+//       id: string;
+//     };
+
+//     const result = await analysisService.analyseEntry(
+//       params.id,
+//       req.user!.id,
+//       res.locals.correlationId
+//     );
+
+//     res.status(200).json(
+//       successResponse(result, 'Entry analysed successfully')
+//     );
+//   } catch (error) {
+//     next(error);
+//   }
+// }
