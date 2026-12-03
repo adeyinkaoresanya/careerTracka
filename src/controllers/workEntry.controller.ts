@@ -18,10 +18,19 @@ export async function createEntry(req: Request, res: Response, next: NextFunctio
             correlationId: (req as any).correlationId,
         });
 
-        res.status(202).json(successResponse(result, 'Work entry created and queued for AI analysis', {
-          processing: { status: 'queued', entryId: result.entry.id, jobId: result.jobId },
-          statusUrl: `/api/v1/work/entries/${result.entry.id}/analyses`,
-        }));
+        res.status(202).json(
+  successResponse(
+    {
+      entry: result.entry,
+      analysis: {
+        sessionId: result.sessionId,
+        status: result.status,
+        statusUrl: `/api/v1/work/entries/${result.entry.id}/analyses/${result.sessionId}`,
+      },
+    },
+    'Work entry created and queued for AI analysis'
+  )
+);
     } catch (error) {
        next(error)
     }
