@@ -17,11 +17,19 @@ export const EntryQueue = new Queue('processing-entry', {
 export async function queueEntryForProcessing(
   entryId: string,
   userId: string,
+  sessionId: string,
   correlationId: string
 ) {
   const job = await EntryQueue.add(
     'process-entry',
-    { entryId, userId, correlationId, queuedAt: Date.now() },
+    { entryId, userId, sessionId,
+       correlationId, queuedAt: Date.now()}, {
+      jobId: sessionId,
+    }
   );
-  return job.id;
+  if (!job.id) {
+  throw new Error('Failed to retrieve queued job ID');
+}
+
+return job.id;
 }

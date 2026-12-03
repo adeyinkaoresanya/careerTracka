@@ -82,6 +82,6 @@ export function errorHandler(
   }
 
   return res.status(500).json(
-    errorResponse('INTERNAL_ERROR', 'An unexpected error occurred')
+    errorResponse('INTERNAL_SERVER_ERROR', 'An unexpected error occurred')
   );
 }

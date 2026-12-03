@@ -170,7 +170,7 @@ model AnalysisSession {
   workEntryId    String
   status         String         @default("pending") // 'pending', 'processing', 'completed', 'failed'
   analysisResult Json?          @db.JsonB // Full structured AI output snapshot: summary, actions, skills, tools, impact, cvStatement, provider, usage
-  model          String?        // Model used to generate the analysis
+  metadata       Json?          @db.JsonB // Additional metadata for the analysis
   errorMessage   String?        @db.Text
   createdAt      DateTime       @default(now())
   completedAt    DateTime?
@@ -194,15 +194,33 @@ model Achievement {
   status            String             @default("draft") // 'draft', 'approved', 'rejected'  
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
+  archivedAt       DateTime?
   deletedAt         DateTime?
 
   user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   workEntry       WorkEntry       @relation(fields: [workEntryId], references: [id], onDelete: Cascade)
   analysisSession AnalysisSession @relation(fields: [analysisSessionId], references: [id], onDelete: Cascade)
+  versions AchievementVersion[]
 
   @@index([userId])
   @@index([workEntryId])
   @@index([analysisSessionId])
   @@index([status])
+}
+
+
+model AchievementVersion {
+  id            String   @id @default(cuid())
+  achievementId String
+  statement     String   @db.Text
+  skills        Json     @db.JsonB
+  feedback      String?  @db.Text
+  version       Int
+  createdAt     DateTime @default(now())
+
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([achievementId, version])
+  @@index([achievementId])
 }
 

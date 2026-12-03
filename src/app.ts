@@ -10,6 +10,7 @@ import './events/auth.events';
 import './events/analysis.events';
 import './events/workEntry.events';
 import './events/professionalRole.events';
+import './events/achievement.events';
 
 
 import { errorHandler } from './middleware/errorHandler';

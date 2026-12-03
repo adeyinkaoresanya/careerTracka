@@ -36,7 +36,6 @@ export const analysisRepository = {
         workEntryId: true,
         status: true,
         analysisResult: true,
-        model: true,
         errorMessage: true,
         createdAt: true,
         completedAt: true,
@@ -48,79 +47,133 @@ export const analysisRepository = {
     return prisma.analysisSession.create({
       data: {
         workEntryId,
-        status: 'processing',
+        status: 'queued',
       },
     });
   },
 
-  async completeSession(
-    sessionId: string,
-    workEntryId: string,
-    userId: string,
-    analysisResult: object,
-    model: string
-  ) {
-    const owned = await prisma.analysisSession.findFirst({
-      where: {
-        id: sessionId,
-        workEntryId,
-        workEntry: { userId, deletedAt: null },
-        deletedAt: null,
-      },
-    });
 
-    if (!owned) return null;
-
-    return prisma.analysisSession.updateMany({
-      where: {
-    id: sessionId,
-    workEntryId,
-    workEntry: {
-      userId,
+  async findSession(
+  sessionId: string,
+  workEntryId: string,
+  userId: string
+) {
+  return prisma.analysisSession.findFirst({
+    where: {
+      id: sessionId,
+      workEntryId,
       deletedAt: null,
-    },
-    deletedAt: null,
-  },
-      data: {
-        status: 'completed',
-        analysisResult,
-        model,
-        completedAt: new Date(),
-      },
-    });
-  },
-
-  async failSession(
-    sessionId: string,
-    workEntryId: string,
-    userId: string,
-    error: string
-  ) {
-    const owned = await prisma.analysisSession.findFirst({
-      where: {
-        id: sessionId,
-        workEntryId,
-        workEntry: { userId, deletedAt: null },
+      workEntry: {
+        userId,
         deletedAt: null,
       },
-    });
+    },
+    select: {
+      id: true,
+      status: true,
+    },
+  });
+},
 
-    if (!owned) return null;
+  async markSessionProcessing(
+  sessionId: string,
+  workEntryId: string,
+  userId: string
+) {
+  return prisma.analysisSession.updateMany({
+    where: {
+      id: sessionId,
+      workEntryId,
+      status: {
+        in: ['queued', 'processing'],
+      },
+      deletedAt: null,
+      workEntry: {
+        userId,
+        deletedAt: null,
+      },
+    },
+    data: {
+      status: 'processing',
+    },
+  });
+},   
 
-    return prisma.analysisSession.updateMany({
+async completeAnalysis(
+  sessionId: string,
+  workEntryId: string,
+  userId: string,
+  analysisResult: object,
+  metadata: object,
+  achievementData: {
+    userId: string;
+    workEntryId: string;
+    statement: string;
+    skills: Prisma.InputJsonValue;
+  }
+) {
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.analysisSession.updateMany({
       where: {
         id: sessionId,
         workEntryId,
+        status: 'processing',
+        deletedAt: null,
         workEntry: {
           userId,
           deletedAt: null,
         },
-        deletedAt: null,
       },
       data: {
-        status: 'failed',
-        errorMessage: error,
+        status: 'completed',
+        analysisResult: analysisResult as Prisma.InputJsonValue,
+        metadata: metadata as Prisma.InputJsonValue,
+        completedAt: new Date(),
       },
     });
-  },
-};
+
+    if (updated.count === 0) {
+      throw new Error('Analysis session could not be completed');
+    }
+
+    const achievement = await tx.achievement.create({
+      data: {
+        ...achievementData,
+        analysisSessionId: sessionId,
+      },
+    });
+
+    const session = await tx.analysisSession.findUniqueOrThrow({
+      where: { id: sessionId },
+    });
+
+    return { session, achievement };
+  });
+},
+
+async failSession(
+  sessionId: string,
+  workEntryId: string,
+  userId: string,
+  error: string
+) {
+  return prisma.analysisSession.updateMany({
+    where: {
+      id: sessionId,
+      workEntryId,
+      status: {
+        in: ['queued', 'processing'],
+      },
+      deletedAt: null,
+      workEntry: {
+        userId,
+        deletedAt: null,
+      },
+    },
+    data: {
+      status: 'failed',
+      errorMessage: error,
+    },
+  });
+},
+}

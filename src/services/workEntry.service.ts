@@ -1,4 +1,4 @@
-import { NotFoundError } from '../lib/errors';
+import { AppError , NotFoundError } from '../lib/errors';
 import { getUserPermissions } from './rbac.service';
 import { appEvents } from '../lib/events';
 import { WORKENTRY_EVENTS } from '../events/workEntry.events';
@@ -8,6 +8,7 @@ import {
   type ListWorkEntriesOptions,
 } from '../repositories/workEntry.repository';
 import { professionalRoleRepository } from '../repositories/professionalRole.repository';
+import { analysisRepository } from '../repositories/analysis.repository';
 
 
 
@@ -39,9 +40,35 @@ export async function createEntry(data: {
     weekEnd: data.weekEnd,
   });
 
-  const correlationId = data.correlationId ?? entry.id;
-  const jobId = await queueEntryForProcessing(entry.id, data.userId, correlationId);
+ const correlationId = data.correlationId ?? entry.id;
 
+const session = await analysisRepository.createSession(entry.id);
+
+let jobId: string;
+
+try {
+  jobId = await queueEntryForProcessing(
+    entry.id,
+    data.userId,
+    session.id,
+    correlationId
+  );
+} catch (error) {
+  await analysisRepository.failSession(
+    session.id,
+    entry.id,
+    data.userId,
+    error instanceof Error
+      ? error.message
+      : 'Queue submission failed'
+  );
+
+  throw new AppError(
+    'We could not queue your analysis. Please try again.',
+    500,
+    'ANALYSIS_QUEUE_FAILED'
+  );
+}
   appEvents.emit(WORKENTRY_EVENTS.CREATED, {
     userId: data.userId,
     entryId: entry.id,
@@ -51,8 +78,8 @@ export async function createEntry(data: {
 
   return {
     entry,
-    jobId,
-    message: 'Work entry created and queued for AI analysis',
+    sessionId: session.id,
+    status: session.status,
   };
 }
 

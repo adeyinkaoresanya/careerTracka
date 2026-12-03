@@ -1,10 +1,11 @@
-// 
-
-
 import { DEFAULT_LLM_MODEL } from '../infrastructure/llm/config/models';
 import { entryAnalysisSchema } from '../validators/entryAnalysis.validator';
+import { achievementRegenerateResponseSchema } from '../validators/achievement.validator';
+
 import { SYSTEM_PROMPT } from '../infrastructure/llm/prompts/systemPrompt';
 import { OUTPUT_PROMPT } from '../infrastructure/llm/prompts/outputPrompt';
+import { REGENERATE_ACHIEVEMENT_PROMPT } from '../infrastructure/llm/prompts/regenerateAchievementPrompt';
+
 import { llmService } from '../infrastructure/llm/llm.service';
 
 interface AnalyzeWorkEntryInput {
@@ -13,6 +14,33 @@ interface AnalyzeWorkEntryInput {
   industry: string | null;
   jobContent: string;
   tools: string[];
+}
+
+interface RegenerateAchievementInput {
+  jobRole: string;
+  professionalLevel: string | null;
+  industry: string | null;
+  jobContent: string;
+  tools: string[];
+  currentStatement: string;
+  currentSkills: string[];
+  feedback: string;
+}
+
+function parseJsonResponse(content: string): unknown {
+  const rawContent = content.trim();
+
+  try {
+    return JSON.parse(rawContent);
+  } catch {
+    const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
+
+    if (!jsonMatch) {
+      throw new Error('LLM returned invalid JSON');
+    }
+
+    return JSON.parse(jsonMatch[0]);
+  }
 }
 
 export const aiService = {
@@ -40,22 +68,63 @@ export const aiService = {
       format: 'json',
     });
 
-    let parsedPayload: unknown;
-    const rawContent = response.content.trim();
+    const parsed = entryAnalysisSchema.parse(
+      parseJsonResponse(response.content)
+    );
 
-    try {
-      parsedPayload = JSON.parse(rawContent);
-    } catch {
-      const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
+    return {
+      ...parsed,
+      provider: response.provider,
+      model: response.model,
+      usage: response.usage,
+      costUsd: response.costUsd ?? 0,
+    };
+  },
 
-      if (!jsonMatch) {
-        throw new Error('LLM returned invalid JSON for work-entry analysis');
-      }
+  async regenerateAchievement(input: RegenerateAchievementInput) {
+    const userPrompt = `
+      ### PROFESSIONAL CONTEXT
 
-      parsedPayload = JSON.parse(jsonMatch[0]);
-    }
+      Job Role: ${input.jobRole}
+      Professional Level: ${input.professionalLevel ?? 'Not specified'}
+      Industry: ${input.industry ?? 'Not specified'}
 
-    const parsed = entryAnalysisSchema.parse(parsedPayload);
+      ### ORIGINAL WORK ENTRY
+
+      ${input.jobContent}
+
+      ### TOOLS USED
+
+      ${input.tools.join(', ') || 'Not specified'}
+
+      ### CURRENT ACHIEVEMENT
+
+      ${input.currentStatement}
+
+      ### CURRENT SKILLS
+
+      ${input.currentSkills.join(', ') || 'Not specified'}
+
+      ### USER FEEDBACK
+
+      ${input.feedback}
+
+      Improve the current achievement based on the user's feedback.
+      Use the original work entry as the factual source.
+    `;
+
+    const response = await llmService.generate({
+      providerModel: DEFAULT_LLM_MODEL,
+      systemPrompt: REGENERATE_ACHIEVEMENT_PROMPT,
+      userPrompt,
+      temperature: 0.2,
+      maxTokens: 1000,
+      format: 'json',
+    });
+
+    const parsed = achievementRegenerateResponseSchema.parse(
+      parseJsonResponse(response.content)
+    );
 
     return {
       ...parsed,
@@ -66,3 +135,7 @@ export const aiService = {
     };
   },
 };
+
+
+
+
