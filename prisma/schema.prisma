@@ -23,6 +23,8 @@ datasource db {
     lastName     String
     email        String    @unique
     passwordHash String
+    avatarUrl    String?
+    emailVerifiedAt DateTime?
     tier         String    @default("free")
     isActive     Boolean   @default(true)
     deletedAt    DateTime?
@@ -30,6 +32,8 @@ datasource db {
     updatedAt    DateTime  @updatedAt
 
     refreshTokens     RefreshToken[]
+    passwordResetTokens PasswordResetToken[]
+    emailVerificationTokens EmailVerificationToken[]
     roles             UserRole[]
     professionalRoles ProfessionalRole[]
     workEntries       WorkEntry[]
@@ -222,5 +226,31 @@ model AchievementVersion {
 
   @@unique([achievementId, version])
   @@index([achievementId])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model EmailVerificationToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
