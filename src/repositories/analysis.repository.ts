@@ -3,6 +3,14 @@ import { prisma } from '../lib/prisma';
 
 
 export const analysisRepository = {
+  async findLatestSessionForWorkEntry(workEntryId: string, userId: string) {
+    return prisma.analysisSession.findFirst({
+      where: { workEntryId, deletedAt: null, workEntry: { userId, deletedAt: null } },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, status: true },
+    });
+  },
+
   async findWorkEntry(id: string, userId: string) {
     return prisma.workEntry.findFirst({
       where: {
@@ -39,6 +47,10 @@ export const analysisRepository = {
         errorMessage: true,
         createdAt: true,
         completedAt: true,
+        achievements: {
+          where: { deletedAt: null, archivedAt: null },
+          select: { id: true, statement: true },
+        },
       },
     });
   },
