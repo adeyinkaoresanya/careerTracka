@@ -39,3 +39,25 @@ export const entryParamsSchema = z.object({
     id: z.cuid2('Invalid work entry ID'),
   }),
 });
+
+export const updateEntrySchema = z.object({
+  params: z.object({
+    id: z.cuid2('Invalid work entry ID'),
+  }),
+  body: z.object({
+    professionalRoleId: z.cuid2('Invalid professional role ID').optional(),
+    title: z.string().trim().max(255).optional(),
+    jobContent: z.string().trim().min(1, 'Content is required').optional(),
+    tools: z.array(z.string().trim().max(255)).optional(),
+    weekStart: z.coerce.date().max(new Date(), { message: 'Week start cannot be in the future' }).optional(),
+    weekEnd: z.coerce.date().max(new Date(), { message: 'Week end cannot be in the future' }).optional(),
+    objective: z.string().trim().max(2000).optional(),
+    outcome: z.string().trim().max(2000).optional(),
+    supportingEvidence: z.string().trim().max(5000).optional(),
+  }).strict().refine(data => Object.keys(data).length > 0, {
+    message: 'At least one field must be provided for update',
+  }).refine(
+    data => !data.weekStart || !data.weekEnd || data.weekStart <= data.weekEnd,
+    { message: 'Week start cannot be after week end', path: ['weekEnd'] },
+  ),
+});

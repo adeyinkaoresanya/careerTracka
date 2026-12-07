@@ -124,6 +124,81 @@ export async function deleteEntry(
   };
 }
 
+export async function updateEntry(
+  entryId: string,
+  userId: string,
+  data: {
+    professionalRoleId?: string;
+    title?: string;
+    jobContent?: string;
+    tools?: string[];
+    weekStart?: Date;
+    weekEnd?: Date;
+    objective?: string;
+    outcome?: string;
+    supportingEvidence?: string;
+  }
+) {
+  const entry = await workEntryRepository.findById(entryId, userId);
+
+  if (!entry || entry.deletedAt || entry.userId !== userId) {
+    throw new NotFoundError('Work entry not found');
+  }
+
+  if (data.professionalRoleId) {
+    const professionalRole = await professionalRoleRepository.findByIdForUser(
+      data.professionalRoleId,
+      userId
+    );
+
+    if (!professionalRole) {
+      throw new NotFoundError('Professional role not found');
+    }
+  }
+
+  const { professionalRoleId, ...rest } = data;
+
+  return workEntryRepository.update(entryId, userId, {
+    ...rest,
+    ...(professionalRoleId && {
+      professionalRole: {
+        connect: { id: professionalRoleId }
+      }
+    })
+  });
+}
+
+// export async function updateEntry(
+//   entryId: string,
+//   userId: string,
+//   data: {
+//     professionalRoleId?: string;
+//     title?: string;
+//     jobContent?: string;
+//     tools?: string[];
+//     weekStart?: Date;
+//     weekEnd?: Date;
+//     objective?: string;
+//     outcome?: string;
+//     supportingEvidence?: string;
+//   }
+// ) {
+//   const entry = await workEntryRepository.findById(entryId, userId);
+//   if (!entry || entry.deletedAt || entry.userId !== userId) {
+//     throw new NotFoundError('Work entry not found');
+//   }
+
+//   if (data.professionalRoleId) {
+//     const professionalRole = await professionalRoleRepository.findByIdForUser(
+//       data.professionalRoleId,
+//       userId
+//     );
+//     if (!professionalRole) throw new NotFoundError('Professional role not found');
+//   }
+
+//   return workEntryRepository.update(entryId, userId, data);
+// }
+
 // export async function getDocumentProcessingStatus(
 //   documentId: string,
 //   userId: string

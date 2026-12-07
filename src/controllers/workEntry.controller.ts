@@ -104,6 +104,27 @@ export async function deleteEntry(req: Request, res: Response, next: NextFunctio
   }
 }
 
+export async function updateEntry(req: Request, res: Response, next: NextFunction) {
+  try {
+    const params = (res.locals.validatedParams ?? req.params) as { id: string };
+    const body = (res.locals.validatedBody ?? req.body) as {
+      professionalRoleId?: string;
+      title?: string;
+      jobContent?: string;
+      tools?: string[];
+      weekStart?: Date;
+      weekEnd?: Date;
+      objective?: string;
+      outcome?: string;
+      supportingEvidence?: string;
+    };
+    const entry = await workEntryService.updateEntry(params.id, req.user!.id, body);
+    res.json(successResponse(entry, 'Work entry updated successfully'));
+  } catch (error) {
+    next(error);
+  }
+}
+
 // export async function getDocumentProcessingStatus(req: Request, res: Response, next: NextFunction) {
 //   try {
 //     const params = (res.locals.validatedParams ?? req.params) as { id: string };

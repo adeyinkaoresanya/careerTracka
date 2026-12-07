@@ -3,7 +3,7 @@ import * as workEntryController from '../controllers/workEntry.controller';
 import { validate } from '../middleware/validate';
 import { authenticate } from '../middleware';
 import { requirePermission } from '../middleware';
-import { createEntrySchema, listEntriesSchema, entryParamsSchema } from '../validators/workEntry.validator';
+import { createEntrySchema, listEntriesSchema, entryParamsSchema, updateEntrySchema } from '../validators/workEntry.validator';
 
 const router = Router();
 router.use(authenticate);
@@ -145,6 +145,57 @@ router.get('/entries', requirePermission('entries:read'), validate(listEntriesSc
  *         description: Authentication required
  */
 router.get('/entries/:id', requirePermission('entries:read'), validate(entryParamsSchema), workEntryController.getEntry);
+
+/**
+ * @swagger
+ * /work/entries/{id}:
+ *   patch:
+ *     summary: Update a work entry
+ *     tags: [Work Entries]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               jobRole:
+ *                 type: string
+ *               jobContent:
+ *                 type: string
+ *               experienceLevel:
+ *                 type: string
+ *               industry:
+ *                 type: string
+ *               tools:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *               weekStart:
+ *                 type: string
+ *                 format: date
+ *               weekEnd:
+ *                 type: string
+ *                 format: date
+ *     responses:
+ *       200:
+ *         description: Work entry updated successfully
+ *       400:
+ *         description: Validation error
+ *       404:
+ *         description: Work entry not found
+ *       401:
+ *         description: Authentication required
+ */
+router.patch('/entries/:id', requirePermission('entries:update'), validate(updateEntrySchema), workEntryController.updateEntry);
 
 /**
  * @swagger

@@ -85,6 +85,13 @@ export const workEntryRepository = {
 		};
 	},
 
+	async update(id: string, userId: string, data: Prisma.WorkEntryUpdateInput) {
+		return prisma.workEntry.update({
+			where: { id, userId, deletedAt: null },
+			data,
+		});
+	},
+
 	async softDelete(id: string, userId: string) {
 		await prisma.workEntry.updateMany({
 			where: { id, userId, deletedAt: null },
