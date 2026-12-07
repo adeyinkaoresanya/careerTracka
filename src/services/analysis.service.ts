@@ -1,6 +1,6 @@
 import { aiService } from '../lib/ai';
 import { appEvents } from '../lib/events';
-import { AppError, NotFoundError } from '../lib/errors';
+import { AppError, ConflictError, NotFoundError } from '../lib/errors';
 import { queueEntryForProcessing } from '../queues/workEntry.queue';
 import { ANALYSIS_EVENTS } from '../events/analysis.events';
 import { analysisRepository } from '../repositories/analysis.repository';
@@ -15,6 +15,11 @@ export const analysisService = {
   const entry = await analysisRepository.findWorkEntry(entryId, userId);
 
   if (!entry) throw new NotFoundError('Work entry not found');
+
+  const latestSession = await analysisRepository.findLatestSessionForWorkEntry(entry.id, userId);
+  if (latestSession && ['queued', 'pending', 'processing', 'completed'].includes(latestSession.status)) {
+    throw new ConflictError('This work entry has already been analysed. Use achievement regeneration to improve its statement.');
+  }
 
   const session = await analysisRepository.createSession(entry.id);
 
