@@ -8,6 +8,24 @@ export interface ListAchievementsOptions {
 }
 
 export const achievementRepository = {
+  async listArchivedForUser(userId: string, page: number, limit: number) {
+    const where = { userId, deletedAt: null, archivedAt: { not: null } };
+    const [items, total] = await Promise.all([
+      prisma.achievement.findMany({
+        where,
+        orderBy: { archivedAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+        include: {
+          workEntry: { select: { id: true, professionalRole: { select: { id: true, jobTitle: true } } } },
+          analysisSession: { select: { id: true, status: true } },
+        },
+      }),
+      prisma.achievement.count({ where }),
+    ]);
+    return { items, total };
+  },
+
   async createAchievement(data: {
     userId: string;
     workEntryId: string;

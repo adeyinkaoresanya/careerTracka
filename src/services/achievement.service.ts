@@ -8,6 +8,14 @@ import { ACHIEVEMENT_EVENTS } from '../events/achievement.events';
 import { aiService } from './ai.service';
 
 export const achievementService = {
+  async listArchivedAchievements(userId: string, page: number, limit: number) {
+    const result = await achievementRepository.listArchivedForUser(userId, page, limit);
+    return {
+      data: result.items,
+      meta: { page, limit, total: result.total, totalPages: Math.ceil(result.total / limit) },
+    };
+  },
+
   async listAchievements(
     userId: string,
     options: ListAchievementsOptions

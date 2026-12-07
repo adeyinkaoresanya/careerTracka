@@ -16,6 +16,31 @@ const router = Router();
 router.use(authenticate);
 
 // List achievements
+/**
+ * @swagger
+ * /achievements/archived:
+ *   get:
+ *     summary: List the authenticated user's archived achievements
+ *     tags: [Achievements]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema: { type: integer, minimum: 1, default: 1 }
+ *       - in: query
+ *         name: limit
+ *         schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+ *     responses:
+ *       200:
+ *         description: Archived achievements returned
+ */
+router.get(
+  '/archived',
+  validate(achievementListSchema),
+  achievementController.listArchivedAchievements
+);
+
 router.get(
   '/',
   validate(achievementListSchema),

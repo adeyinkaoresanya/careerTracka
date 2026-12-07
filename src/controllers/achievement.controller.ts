@@ -36,6 +36,22 @@ export async function listAchievements(
   }
 }
 
+export async function listArchivedAchievements(req: Request, res: Response, next: NextFunction) {
+  try {
+    const query = (res.locals.validatedQuery ?? req.query) as { page?: number; limit?: number };
+    const result = await achievementService.listArchivedAchievements(
+      req.user!.id,
+      query.page ?? 1,
+      query.limit ?? 20,
+    );
+    res.json(successResponse(result.data, undefined, {
+      pagination: { page: result.meta.page, limit: result.meta.limit, total: result.meta.total, totalPages: result.meta.totalPages },
+    }));
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function getAchievement(
   req: Request,
   res: Response,
