@@ -1,0 +1,2 @@
+ALTER TABLE "WorkEntry"
+ADD COLUMN "title" VARCHAR(255);

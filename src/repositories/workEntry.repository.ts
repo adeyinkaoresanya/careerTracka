@@ -13,6 +13,7 @@ export const workEntryRepository = {
 	async create(data: {
   userId: string;
   professionalRoleId: string;
+  title?: string;
   jobContent: string;
   tools: string[];
   weekStart: Date;
@@ -22,6 +23,7 @@ export const workEntryRepository = {
     data: {
       userId: data.userId,
       professionalRoleId: data.professionalRoleId,
+      title: data.title,
       jobContent: data.jobContent,
       tools: data.tools,
       weekStart: data.weekStart,
@@ -59,6 +61,7 @@ export const workEntryRepository = {
 
 		if (search) {
 			where.OR = [
+				{ title: { contains: search, mode: 'insensitive' } },
 				{ jobContent: { contains: search, mode: 'insensitive' } },
 				{ professionalRole: { is: { jobTitle: { contains: search, mode: 'insensitive' } } } },
 			];

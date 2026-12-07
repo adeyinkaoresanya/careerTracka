@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const createEntrySchema = z.object({
   body: z.object({
     professionalRoleId: z.cuid2('Invalid professional role ID'),
+    title: z.string().trim().max(255).optional(),
     jobContent: z.string().min(1, 'Content is required'),
     tools: z.array(z.string().max(255)).optional(),
 

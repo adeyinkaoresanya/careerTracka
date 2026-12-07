@@ -14,6 +14,7 @@ import { analysisRepository } from '../repositories/analysis.repository';
 
 export async function createEntry(data: {
   professionalRoleId: string;
+  title?: string;
   jobContent: string;
   tools?: string[];
   weekStart: Date;
@@ -34,6 +35,7 @@ export async function createEntry(data: {
   const entry = await workEntryRepository.create({
     userId: data.userId,
     professionalRoleId: data.professionalRoleId,
+    title: data.title,
     jobContent: data.jobContent,
     tools: data.tools || [],
     weekStart: data.weekStart,

@@ -24,6 +24,10 @@ router.use(authenticate);
  *             type: object
  *             required: [jobRole, jobContent, experienceLevel, industry, weekStart, weekEnd]
  *             properties:
+ *               title:
+ *                 type: string
+ *                 maxLength: 255
+ *                 description: Optional short label for the work entry
  *               jobRole:
  *                 type: string
  *               jobContent:

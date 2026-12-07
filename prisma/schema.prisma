@@ -151,6 +151,7 @@ model WorkEntry {
   id                   String   @id @default(cuid())
   userId               String
   professionalRoleId   String
+  title                String?  @db.VarChar(255)
   jobContent           String   @db.Text
   tools                String[] @default([]) @db.VarChar(255) // Array of tools used
   weekStart            DateTime @db.Date
