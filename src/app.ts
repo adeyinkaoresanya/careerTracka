@@ -5,7 +5,7 @@ import helmet from 'helmet';
 import { config } from './config/env';
 import { requestLogger } from './middleware/requestLogger';
 
-import {healthRoutes, authRoutes, workEntryRoutes, analysisRoutes, achievementRoutes, professionalRoleRoutes} from './routes/index';
+import {healthRoutes, authRoutes, workEntryRoutes, analysisRoutes, achievementRoutes, professionalRoleRoutes, profileRoutes} from './routes/index';
 import './events/auth.events';
 import './events/analysis.events';
 import './events/workEntry.events';
@@ -26,12 +26,13 @@ const app = express();
 
 // === MIDDLEWARE (runs on every request) ===
 app.use(helmet({
+  crossOriginResourcePolicy: { policy: "cross-origin" },
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'none'"],
       scriptSrc: ["'none'"],
       styleSrc: ["'none'"],
-      imgSrc: ["'none'"],
+      imgSrc: ["'self'", "data:", "http:", "https:"],
       connectSrc: ["'self'"],
       // Allow Swagger UI if you serve it
       // scriptSrc: ["'self'", "'unsafe-inline'"],
@@ -67,6 +68,7 @@ app.use(cors({
 )); 
 
 app.use(express.json());        // Parse JSON request bodies
+app.use('/uploads/avatars', express.static(config.AVATAR_UPLOAD_DIR));
 app.use(sanitizeInput);
 app.use(requestLogger);
 // app.use(metricsMiddleware);    // Prometheus metrics
@@ -78,7 +80,7 @@ app.use('/api-docs', helmet({
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'", "'unsafe-inline'"],
       styleSrc: ["'self'", "'unsafe-inline'"],
-      imgSrc: ["'self'", "data:"],
+      imgSrc: ["'self'", "data:", "https:"],
     },
   },
 }), 
@@ -108,6 +110,7 @@ app.use('/api/v1/work', workEntryRoutes);
 app.use('/api/v1/work', analysisRoutes);
 app.use('/api/v1/achievements', achievementRoutes);
 app.use('/api/v1/roles', professionalRoleRoutes);
+app.use('/api/v1/users', profileRoutes);
 
  
 // 404 handler for unknown routes

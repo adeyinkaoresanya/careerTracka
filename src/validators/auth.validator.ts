@@ -26,6 +26,18 @@ export const loginSchema = z.object({
   }),
 });
 
+export const verifyEmailSchema = z.object({
+  body: z.object({
+    token: z.string().trim().min(1, 'Verification token is required'),
+  }).strict(),
+});
+
+export const resendEmailVerificationSchema = z.object({
+  body: z.object({
+    email: z.email('Must be a valid email').transform(value => value.toLowerCase().trim()),
+  }).strict(),
+});
+
 export const refreshSchema = z.object({
   body: z.object({
     refreshToken: z.string().min(1, 'Refresh token is required'),

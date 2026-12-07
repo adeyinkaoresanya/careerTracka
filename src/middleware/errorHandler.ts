@@ -59,6 +59,12 @@ export function errorHandler(
     );
   }
 
+  if (err.name === 'MulterError') {
+    return res.status(400).json(
+      errorResponse('INVALID_UPLOAD', 'Avatar upload is invalid or exceeds the size limit')
+    );
+  }
+
   if (err instanceof Error) {
     logger.error(
       {

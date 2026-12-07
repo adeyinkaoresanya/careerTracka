@@ -6,10 +6,13 @@ import {
   generateRefreshToken,
   verifyRefreshToken,
 } from '../lib/tokens';
-import { ConflictError, UnauthorizedError } from '../lib/errors';
+import { ConflictError, UnauthorizedError, AppError } from '../lib/errors';
+import { queueEmailVerification } from '../queues/emailVerification.queue';
+import { logger } from '../lib/logger';
 
 import { appEvents } from '../lib/events';
 import { AUTH_EVENTS } from '../events/auth.events';
+import * as profileService from './profile.service';
 
 
 // ── Register ────────────────────────────────────────────────
@@ -19,6 +22,7 @@ export async function register(data: {
   lastName: string;
   email: string;
   password: string;
+  correlationId?: string;
 }) {
   // Check if user already exists
   const existing = await prisma.user.findUnique({
@@ -61,8 +65,28 @@ if (defaultRole) {
     }
   );
 
-  // Don't return the hash
-  return { id: user.id, email: user.email, tier: user.tier };
+  try {
+    const correlationId = (data as { correlationId?: string }).correlationId;
+    await queueEmailVerification({
+      userId: user.id,
+      email: user.email,
+      reason: 'registration',
+      ...(correlationId ? { correlationId } : {}),
+    });
+  } catch (error) {
+    logger.error(
+      { userId: user.id, error: error instanceof Error ? error.message : String(error) },
+      'Failed to queue registration email verification',
+    );
+  }
+
+  return {
+    id: user.id,
+    email: user.email,
+    tier: user.tier,
+    emailVerified: false,
+    verificationRequired: true,
+  };
 }
 
 //login
@@ -95,6 +119,15 @@ export async function login(data: {
       reason: 'wrong_password',
     });
     throw new UnauthorizedError('Invalid credentials');
+  }
+
+  if (!user.emailVerifiedAt) {
+    throw new AppError(
+      'Email address is not verified',
+      403,
+      'EMAIL_NOT_VERIFIED',
+      { email: user.email }
+    );
   }
 
   // Generate tokens
@@ -170,6 +203,14 @@ export async function refresh(rawRefreshToken: string) {
   if (!user || !user.isActive) {
     throw new UnauthorizedError('Refresh token is no longer valid');
   }
+  if (!user.emailVerifiedAt) {
+    throw new AppError(
+      'Email address is not verified',
+      403,
+      'EMAIL_NOT_VERIFIED',
+      { email: user.email }
+    );
+  }
 
   // Rotate: delete the old token, create a new one
   await prisma.refreshToken.delete({ where: { token: tokenHash } });
@@ -205,5 +246,72 @@ export async function logout(rawRefreshToken: string) {
   await prisma.refreshToken.deleteMany({
     where: { token: tokenHash },
   });
+}
+
+// ── Password Reset ────────────────────────────────────────
+
+export async function forgotPassword(email: string) {
+  return profileService.forgotPassword(email);
+}
+
+export async function resetPassword(token: string, newPassword: string) {
+  return profileService.resetPassword(token, newPassword);
+}
+
+// ── Email Verification ────────────────────────────────────
+
+export async function verifyEmail(token: string) {
+  const tokenHash = verificationTokenHash(token);
+  const verificationToken = await prisma.emailVerificationToken.findUnique({
+    where: { tokenHash },
+  });
+
+  if (!verificationToken || verificationToken.expiresAt < new Date()) {
+    await prisma.emailVerificationToken.deleteMany({ where: { tokenHash } });
+    throw new AppError(
+      'Email verification token is invalid or expired',
+      400,
+      'EMAIL_VERIFICATION_TOKEN_INVALID'
+    );
+  }
+
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: verificationToken.userId },
+      data: { emailVerifiedAt: new Date() },
+    }),
+    prisma.emailVerificationToken.deleteMany({
+      where: { userId: verificationToken.userId },
+    }),
+  ]);
+
+  return { emailVerified: true };
+}
+
+export async function resendEmailVerification(email: string) {
+  const user = await prisma.user.findUnique({
+    where: { email: email.toLowerCase().trim() },
+  });
+
+  if (user && user.isActive && !user.deletedAt && !user.emailVerifiedAt) {
+    try {
+      await queueEmailVerification({
+        userId: user.id,
+        email: user.email,
+        reason: 'resend',
+      });
+    } catch (error) {
+      logger.error(
+        { userId: user.id, error: error instanceof Error ? error.message : String(error) },
+        'Failed to queue email verification resend',
+      );
+    }
+  }
+
+  return { verificationEmailSent: true };
+}
+
+function verificationTokenHash(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
 }
 

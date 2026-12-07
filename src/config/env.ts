@@ -42,6 +42,18 @@ const envSchema = z.object({
   REDIS_PORT: z.coerce.number().optional(),
   REDIS_URL: z.string().optional(),
   REDIS_PASSWORD: z.string().optional(),
+
+  // Profile avatars
+  AVATAR_STORAGE: z.enum(['local', 'cloudinary']).default('local'),
+  AVATAR_UPLOAD_DIR: z.string().default('uploads/avatars'),
+  AVATAR_MAX_BYTES: z.coerce.number().default(5 * 1024 * 1024),
+  CLOUDINARY_CLOUD_NAME: z.string().optional(),
+  CLOUDINARY_API_KEY: z.string().optional(),
+  CLOUDINARY_API_SECRET: z.string().optional(),
+
+  // Password reset
+  PASSWORD_RESET_TOKEN_TTL_MINUTES: z.coerce.number().default(30),
+  EMAIL_VERIFICATION_TOKEN_TTL_MINUTES: z.coerce.number().default(30),
 });
 
 // Validate process.env against the schema
